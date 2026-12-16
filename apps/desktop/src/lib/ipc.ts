@@ -28,6 +28,8 @@ import type { ProfileDetailDto } from "../bindings/ProfileDetailDto";
 import type { ProfileDto } from "../bindings/ProfileDto";
 import type { ProfileEntryInput } from "../bindings/ProfileEntryInput";
 import type { RegisterInstallationRequest } from "../bindings/RegisterInstallationRequest";
+import type { RelocateResultDto } from "../bindings/RelocateResultDto";
+import type { RemovalPreviewDto } from "../bindings/RemovalPreviewDto";
 import type { ScanSummaryDto } from "../bindings/ScanSummaryDto";
 import type { TransactionPageDto } from "../bindings/TransactionPageDto";
 import type { VanillaStatusDto } from "../bindings/VanillaStatusDto";
@@ -72,6 +74,11 @@ export const commands = {
   refreshInstallation: (id: string) => invokeCommand<InstallationDto>("refresh_installation", { id }),
   renameInstallation: (id: string, displayName: string) =>
     invokeCommand<InstallationDto>("rename_installation", { id, displayName }),
+  installationRemovalPreview: (id: string) =>
+    invokeCommand<RemovalPreviewDto>("installation_removal_preview", { id }),
+  removeInstallation: (id: string) => invokeCommand<void>("remove_installation", { id }),
+  relocateInstallation: (id: string, rootPath: string) =>
+    invokeCommand<RelocateResultDto>("relocate_installation", { id, rootPath }),
   selectInstallation: (id: string) => invokeCommand<void>("select_installation", { id }),
   getSelectedInstallation: () =>
     invokeCommand<InstallationDto | null>("get_selected_installation"),

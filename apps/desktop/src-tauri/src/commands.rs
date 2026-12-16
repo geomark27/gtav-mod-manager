@@ -11,8 +11,8 @@ use gmm_app::{
     ImportPreviewDto, InstallationDto, InventoryFilterDto, InventoryPageDto, InventorySummaryDto,
     ModDetailDto, ModDto, OnlineCheckDto, OperationStatusDto, PlanPreviewDto, ProfileDetailDto,
     ProfileDto, ProfileEntryInput, ProgressDto, ProgressSink, RegisterInstallationRequest,
-    ScanSummaryDto, ThrottledSink, TransactionPageDto, VanillaStatusDto, VaultReportDto,
-    profile_name_suggestions as suggested_profile_names,
+    RelocateResultDto, RemovalPreviewDto, ScanSummaryDto, ThrottledSink, TransactionPageDto,
+    VanillaStatusDto, VaultReportDto, profile_name_suggestions as suggested_profile_names,
 };
 use tauri::{AppHandle, Emitter, State};
 
@@ -107,6 +107,43 @@ pub async fn rename_installation(
 ) -> Result<InstallationDto, AppError> {
     let dto = run_blocking(&state, move |app| {
         app.rename_installation(&id, &display_name)
+    })
+    .await?;
+    crate::tray::refresh(&handle);
+    Ok(dto)
+}
+
+/// Counts what removing an installation would delete.
+#[tauri::command]
+pub async fn installation_removal_preview(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<RemovalPreviewDto, AppError> {
+    run_blocking(&state, move |app| app.installation_removal_preview(&id)).await
+}
+
+/// Removes an installation from the app (its files are not touched).
+#[tauri::command]
+pub async fn remove_installation(
+    handle: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), AppError> {
+    run_blocking(&state, move |app| app.remove_installation(&id)).await?;
+    crate::tray::refresh(&handle);
+    Ok(())
+}
+
+/// Points an installation at another folder of the same edition.
+#[tauri::command]
+pub async fn relocate_installation(
+    handle: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    root_path: String,
+) -> Result<RelocateResultDto, AppError> {
+    let dto = run_blocking(&state, move |app| {
+        app.relocate_installation(&id, &root_path)
     })
     .await?;
     crate::tray::refresh(&handle);

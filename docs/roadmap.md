@@ -35,7 +35,7 @@ Git flow: `feature|fix|docs|release/*` branches into `develop`, promoted to `mai
 | Conflict detection (paths shared between mods, enable-time conflicts) | Done — T13, T15, T16 |
 | Operation history | Done — T19, T20 |
 | Vault garbage collection | Done — T22, T24, T25 |
-| Unregister installation flow | Not done — needs a product decision (what happens to disabled mods' vault copies and history) |
+| Unregister installation flow | Done (2026-12-16, `fix/installation-remove-relocate`) — remove keeps the vault copies (freed by the explicit clean-up) and deletes history; **Change folder** keeps mods, profiles and history for a folder of the same edition |
 | Elevated helper for protected folders | Not done — deliberately out of scope (D-10) |
 
 ## Phase 3 — status

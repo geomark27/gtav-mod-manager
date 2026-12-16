@@ -148,3 +148,31 @@ type check (`make shell`) run there. On a COPY (section 4 rules):
 6. Tray → **Restore my mods**: notification "N mods are back"; files byte-identical.
 7. Register or rename an installation: the tray menu shows the new name.
 8. **Quit ModSwitch**: the icon disappears and the process ends.
+
+## 9. Remove an installation or change its folder (unreleased)
+
+Neither action changes a file in the game folder or in the vault. Use a COPY (section 4 rules)
+for the folder change, because **Restore** writes the mods into the new folder.
+
+**Remove**
+
+1. An installation whose folder no longer exists (for example a drive that was formatted): the
+   card shows "Not found" and explains *Change folder* and *Remove*.
+2. **Remove…** → the dialog says the folder was not found and lists the mods, profiles and
+   history entries it forgets, and the stored copies that stay in the vault (count and size).
+   **Remove installation**: the card is gone, also from the sidebar selector and the tray menu.
+3. Settings → Vault: its copies are listed as unused. They are freed only by **Clean up**.
+4. An installation that still exists with an enabled mod: the dialog says the enabled mods stay
+   in the game folder. After removing, the files are still there. **Add installation manually**
+   with the same folder registers it again, with no mods.
+
+**Change folder**
+
+1. Make a COPY of a GTA V installation with an enabled mod, registered in the app. Make a
+   second copy without the mod files (a "reinstalled" game).
+2. On the first installation, **Change folder…** → pick the second copy. The card shows the new
+   path and "1 enabled mod is not in the new folder" with a link to the Mods page.
+3. Mods page: the mod is drifted → **Restore** → its files are in the new folder,
+   byte-identical to the originals. The first copy is unchanged.
+4. **Change folder…** → pick an Enhanced or RDR2 folder: refused with "This folder holds …, but
+   this installation is …". Pick a folder that is already registered: refused, naming it.

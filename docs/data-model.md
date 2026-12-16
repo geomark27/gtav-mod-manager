@@ -212,5 +212,6 @@ successful restore.
 
 - `transaction_steps.artifact_name` holds the temp/tombstone file name (`<name>.gmm-tmp-<tx8>` / `<name>.gmm-tomb-<tx8>`) so recovery knows exactly what it may delete.
 - `transaction_steps.created_by_step = 1` marks a vault object or directory created by this step (undo may remove it).
-- `transactions.installation_id` is `RESTRICT`: an installation with history cannot be deleted silently; unregistering an installation is an explicit flow (Phase 2).
+- `transactions.installation_id` is `RESTRICT`: an installation with history cannot be deleted silently. Removing one is an explicit flow (`Database::delete_installation`): its transactions are deleted first, then the installation row cascades. `vault_objects` rows are kept; copies left without references are freed only by the explicit vault clean-up.
+- Changing the folder of an installation (`Database::relocate_installation`) updates `root_path`/`root_key`/`platform`/`status`/`exe_version`, resets `baseline` to `none` and deletes its `scans`, `inventory_items` and `baseline_entries`; mods, profiles and transactions are kept.
 - Enabled-path exclusivity (one enabled mod per `path_key` per installation) is enforced by the engine inside the transaction, not by a constraint, because it depends on `mods.state`.

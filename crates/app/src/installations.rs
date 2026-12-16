@@ -1,4 +1,5 @@
-//! Installation use cases: detect, register, list, refresh, rename and select.
+//! Installation use cases: detect, register, list, refresh, rename and select (remove and
+//! relocate live in `manage_installation`).
 //!
 //! The database mutex is held only around database calls, never during file-system work.
 
@@ -125,7 +126,7 @@ fn problem_text(p: ValidationProblem) -> &'static str {
     }
 }
 
-fn problems(report: &ValidationReport) -> Vec<String> {
+pub(crate) fn problems(report: &ValidationReport) -> Vec<String> {
     report
         .problems
         .iter()
@@ -133,7 +134,7 @@ fn problems(report: &ValidationReport) -> Vec<String> {
         .collect()
 }
 
-fn is_registrable(report: &ValidationReport) -> bool {
+pub(crate) fn is_registrable(report: &ValidationReport) -> bool {
     report.edition.is_some()
         && matches!(
             report.status,
@@ -141,7 +142,7 @@ fn is_registrable(report: &ValidationReport) -> bool {
         )
 }
 
-fn infer_platform(root: &Path) -> DistributionPlatform {
+pub(crate) fn infer_platform(root: &Path) -> DistributionPlatform {
     let p = root.to_string_lossy().to_lowercase().replace('\\', "/");
     if p.contains("/steamapps/common/") {
         DistributionPlatform::Steam
