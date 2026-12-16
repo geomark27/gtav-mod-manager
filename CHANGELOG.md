@@ -11,6 +11,11 @@ Every branch that changes something visible adds its line under **[Unreleased]**
 
 ## [Unreleased]
 
+### Added
+
+- Remove an installation: **Remove…** on its card says what the app forgets (mods, profiles, history) and what stays (enabled mods in the game folder, stored copies in the vault, which you can free on the Vault page). No game file is changed. This also clears installations whose folder no longer exists.
+- Change the folder of an installation: **Change folder…** points it at the game's new location, for example after reinstalling on another drive. Your mods, profiles and history are kept; enabled mods missing from the new folder can be put back with **Restore** on the Mods page.
+
 ## [0.6.0] - 2026-11-21
 
 ### Changed

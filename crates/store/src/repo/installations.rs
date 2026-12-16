@@ -8,6 +8,7 @@ use gmm_domain::{
 };
 use rusqlite::{OptionalExtension, Row, params};
 
+use super::to_u64;
 use crate::database::Database;
 use crate::error::{Error, Result};
 use crate::time::{from_db, to_db};
@@ -16,6 +17,40 @@ const COLUMNS: &str = "id, edition, platform, display_name, root_path, root_key,
                        status, baseline, created_at, updated_at";
 
 const TABLE: &str = "installations";
+
+/// What removing an installation deletes, and what it leaves in the vault.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct InstallationFootprint {
+    /// Managed mods.
+    pub mods: u64,
+    /// Managed mods currently enabled (their files are in the game folder).
+    pub enabled_mods: u64,
+    /// User profiles (the vanilla restore point is not counted).
+    pub profiles: u64,
+    /// History entries (journaled transactions).
+    pub transactions: u64,
+    /// Vault copies used only by this installation's mods: they stay in the vault, unused.
+    pub vault_objects_only_here: u64,
+    /// Total size in bytes of those copies.
+    pub vault_bytes_only_here: u64,
+}
+
+/// New location of an installation, already validated by the caller.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Relocation {
+    /// Canonical root folder.
+    pub root_path: PathBuf,
+    /// Normalized root key of `root_path`.
+    pub root_key: String,
+    /// Distribution platform of the new folder.
+    pub platform: DistributionPlatform,
+    /// Validation status of the new folder.
+    pub status: InstallationStatus,
+    /// Executable version found in the new folder.
+    pub exe_version: Option<String>,
+    /// Time of the change.
+    pub updated_at: DateTime<Utc>,
+}
 
 fn parse<T: std::str::FromStr>(column: &'static str, value: &str) -> Result<T> {
     value.parse().map_err(|_| Error::Corrupt {
@@ -155,6 +190,113 @@ impl Database {
             params![id.to_string(), display_name, to_db(updated_at)],
         )?;
         found(n)
+    }
+}
+
+impl Database {
+    /// Counts what [`Database::delete_installation`] would delete; `NotFound` when the
+    /// installation does not exist.
+    pub fn installation_footprint(&self, id: InstallationId) -> Result<InstallationFootprint> {
+        let inst = id.to_string();
+        if self.get_installation(id)?.is_none() {
+            return Err(Error::NotFound {
+                what: "installation",
+            });
+        }
+        let count = |sql: &str| -> Result<u64> {
+            let n: i64 = self.conn().query_row(sql, [&inst], |r| r.get(0))?;
+            to_u64(TABLE, "count", n)
+        };
+        let (objects, bytes): (i64, i64) = self.conn().query_row(
+            "SELECT COUNT(*), COALESCE(SUM(v.size), 0) FROM vault_objects v \
+             WHERE v.sha256 IN (SELECT e.sha256 FROM mod_entries e \
+                                JOIN mods m ON m.id = e.mod_id WHERE m.installation_id = ?1) \
+               AND v.sha256 NOT IN (SELECT e.sha256 FROM mod_entries e \
+                                    JOIN mods m ON m.id = e.mod_id WHERE m.installation_id <> ?1)",
+            [&inst],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        Ok(InstallationFootprint {
+            mods: count("SELECT COUNT(*) FROM mods WHERE installation_id = ?1")?,
+            enabled_mods: count(
+                "SELECT COUNT(*) FROM mods WHERE installation_id = ?1 AND state = 'enabled'",
+            )?,
+            profiles: count(
+                "SELECT COUNT(*) FROM profiles WHERE installation_id = ?1 AND kind = 'user'",
+            )?,
+            transactions: count("SELECT COUNT(*) FROM transactions WHERE installation_id = ?1")?,
+            vault_objects_only_here: to_u64("vault_objects", "count", objects)?,
+            vault_bytes_only_here: to_u64("vault_objects", "size", bytes)?,
+        })
+    }
+
+    /// Deletes an installation and everything that belongs to it, in one database transaction:
+    /// its history (transactions and their steps), then the installation row, which cascades to
+    /// scans, inventory, baseline, mods (entries, dependencies, confirmations) and profiles.
+    /// The selected-installation setting is cleared when it names this installation.
+    ///
+    /// Vault object rows are kept: copies nothing references any more are listed by
+    /// [`Database::unreferenced_vault_objects`] and freed only by an explicit clean-up.
+    /// `NotFound` when the installation does not exist. Files are never touched here.
+    pub fn delete_installation(&self, id: InstallationId) -> Result<()> {
+        let inst = id.to_string();
+        let tx = self.conn().unchecked_transaction()?;
+        tx.execute(
+            "DELETE FROM transactions WHERE installation_id = ?1",
+            [&inst],
+        )?;
+        let n = tx.execute("DELETE FROM installations WHERE id = ?1", [&inst])?;
+        found(n)?;
+        tx.execute(
+            "DELETE FROM settings WHERE key = ?1 AND value = ?2",
+            params![crate::repo::settings::SETTING_SELECTED_INSTALLATION, inst],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Points an installation at another folder, in one database transaction. Mods, profiles
+    /// and history are kept; what described the old folder is discarded: scans, inventory and
+    /// baseline (trust back to `none`).
+    ///
+    /// `Conflict` when another installation already uses the root key, `NotFound` when the
+    /// installation does not exist.
+    pub fn relocate_installation(&self, id: InstallationId, to: &Relocation) -> Result<()> {
+        let inst = id.to_string();
+        let tx = self.conn().unchecked_transaction()?;
+        let updated = tx.execute(
+            "UPDATE installations SET root_path = ?2, root_key = ?3, platform = ?4, status = ?5, \
+             exe_version = ?6, baseline = 'none', updated_at = ?7 WHERE id = ?1",
+            params![
+                inst,
+                to.root_path.to_string_lossy(),
+                to.root_key,
+                to.platform.as_str(),
+                to.status.as_str(),
+                to.exe_version,
+                to_db(to.updated_at),
+            ],
+        );
+        match updated {
+            Ok(n) => found(n)?,
+            Err(e) if is_unique_violation(&e) => {
+                return Err(Error::Conflict {
+                    what: "installation root",
+                });
+            }
+            Err(e) => return Err(e.into()),
+        }
+        tx.execute(
+            "DELETE FROM inventory_items WHERE installation_id = ?1",
+            [&inst],
+        )?;
+        tx.execute(
+            "DELETE FROM baseline_entries WHERE installation_id = ?1",
+            [&inst],
+        )?;
+        tx.execute("DELETE FROM scans WHERE installation_id = ?1", [&inst])?;
+        tx.commit()?;
+        Ok(())
     }
 }
 

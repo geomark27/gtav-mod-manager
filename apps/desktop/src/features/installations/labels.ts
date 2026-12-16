@@ -25,3 +25,6 @@ export const PLATFORM_LABEL: Record<DistributionPlatform, string> = {
 
 export const READ_ONLY_NOTICE =
   "This folder is protected. The app can inspect it but cannot change files without administrator rights, which this version does not use.";
+
+export const MISSING_NOTICE =
+  "The folder of this installation was not found. If the game is now in another folder, use Change folder to keep your mods; otherwise remove the installation.";
