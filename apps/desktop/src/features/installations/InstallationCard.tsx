@@ -3,9 +3,11 @@ import type { InstallationDto } from "../../bindings/InstallationDto";
 import { Badge } from "../../components/Badge";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { ChangeFolderButton } from "./ChangeFolderButton";
 import { ErrorMessage } from "./ErrorMessage";
 import styles from "./Installations.module.css";
-import { EDITION_LABEL, PLATFORM_LABEL, READ_ONLY_NOTICE } from "./labels";
+import { EDITION_LABEL, MISSING_NOTICE, PLATFORM_LABEL, READ_ONLY_NOTICE } from "./labels";
+import { RemoveInstallationDialog } from "./RemoveInstallationDialog";
 import { StatusBadge } from "./StatusBadge";
 import {
   useRefreshInstallation,
@@ -18,13 +20,14 @@ export interface InstallationCardProps {
   isActive: boolean;
 }
 
-/** One registered installation with refresh, rename and set-active actions. */
+/** One registered installation with refresh, rename, set-active, change-folder and remove actions. */
 export function InstallationCard({ installation, isActive }: InstallationCardProps) {
   const refresh = useRefreshInstallation();
   const select = useSelectInstallation();
   const rename = useRenameInstallation();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(installation.displayName);
+  const [removing, setRemoving] = useState(false);
 
   const error = refresh.error ?? select.error ?? rename.error;
 
@@ -87,6 +90,9 @@ export function InstallationCard({ installation, isActive }: InstallationCardPro
       {installation.status === "not_writable" ? (
         <p className={styles.notice}>{READ_ONLY_NOTICE}</p>
       ) : null}
+      {installation.status === "missing" ? (
+        <p className={styles.notice}>{MISSING_NOTICE}</p>
+      ) : null}
       {error ? <ErrorMessage error={error} /> : null}
       <div className={styles.actions}>
         <Button
@@ -106,7 +112,18 @@ export function InstallationCard({ installation, isActive }: InstallationCardPro
             Set active
           </Button>
         )}
+        <ChangeFolderButton installation={installation} isActive={isActive} />
+        <Button
+          variant="ghost"
+          onClick={() => setRemoving(true)}
+          aria-label={`Remove ${installation.displayName}`}
+        >
+          Remove…
+        </Button>
       </div>
+      {removing ? (
+        <RemoveInstallationDialog installation={installation} onClose={() => setRemoving(false)} />
+      ) : null}
     </Card>
   );
 }

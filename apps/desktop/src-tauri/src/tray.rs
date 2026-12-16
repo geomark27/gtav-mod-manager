@@ -117,7 +117,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Rebuilds the menu after the list of installations changed (registered or renamed).
+/// Rebuilds the menu after the list of installations changed (registered, renamed, removed
+/// or moved to another folder).
 pub fn refresh(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;

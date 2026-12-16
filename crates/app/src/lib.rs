@@ -16,6 +16,7 @@ pub mod installations;
 pub mod inventory;
 pub mod lock;
 pub mod logging;
+pub mod manage_installation;
 pub mod mods;
 pub mod online;
 pub mod operation;
@@ -51,6 +52,7 @@ pub use installations::{DiscoveredInstallationDto, InstallationDto, RegisterInst
 pub use inventory::{InventoryFilterDto, InventoryItemDto, InventoryPageDto, InventorySummaryDto};
 pub use lock::InstanceLock;
 pub use logging::{LogGuard, init_logging};
+pub use manage_installation::{RelocateResultDto, RemovalPreviewDto};
 pub use mods::{ModConflictDto, ModDetailDto, ModDto, ModEntryDto, ModSourceDto};
 pub use online::{
     CheckStatus, OnlineCheckDto, ReadinessCheckDto, ReadinessCheckId, ReadinessVerdict,

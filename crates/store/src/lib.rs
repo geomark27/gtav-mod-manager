@@ -9,6 +9,7 @@ mod time;
 pub use database::{Database, PragmaSnapshot};
 pub use error::{Error, Result};
 pub use migrations::LATEST_SCHEMA_VERSION;
+pub use repo::installations::{InstallationFootprint, Relocation};
 pub use repo::inventory::{InventoryFilter, InventoryPage, MAX_PAGE_SIZE};
 pub use repo::managed::ManagedEntryRow;
 pub use repo::scans::{ScanRecord, ScanStatus};

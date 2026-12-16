@@ -411,6 +411,18 @@ impl App {
         self.import_preview(&inst, &staged, root.as_ref())
     }
 
+    /// Discards the staged archive when it targets `installation_id` (removed or relocated).
+    pub(crate) fn drop_staged_import_of(&self, installation_id: InstallationId) {
+        let mut guard = self.staged_lock();
+        if guard
+            .as_ref()
+            .is_some_and(|s| s.installation_id == installation_id)
+            && let Some(old) = guard.take()
+        {
+            remove_staging_dir(&self.dirs, &old.archive.dir);
+        }
+    }
+
     /// Discards the staged archive and deletes its staging folder. Unknown ids are ignored.
     pub fn discard_import(&self, staging_id: &str) -> Result<(), AppError> {
         let mut guard = self.staged_lock();
