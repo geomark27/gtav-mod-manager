@@ -181,9 +181,15 @@ fn relocating_is_refused_for_a_wrong_folder() {
     let x = err(e.app.relocate_installation(&e.id, &path_of(&other)));
     assert!(x.message.contains("already registered"), "{}", x.message);
 
-    // Nothing changed.
+    // Nothing changed. The stored root is canonical: on Windows a temp folder can come as an
+    // 8.3 short name (`RUNNER~1`), so compare against the canonical path, not the raw one.
     let inst = &e.app.list_installations().expect("list")[0];
-    assert_eq!(inst.root_path, path_of(&e.install));
+    assert_eq!(
+        inst.root_path,
+        dunce::canonicalize(e.install.root())
+            .expect("canonical")
+            .to_string_lossy()
+    );
 }
 
 #[test]
