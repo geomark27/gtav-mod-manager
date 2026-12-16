@@ -5,7 +5,7 @@ type: fix
 author: Marcos Ramos Jacome
 agents: claude:orchestrator
 pr: pending
-version: unreleased
+version: v0.6.1
 ---
 
 # Windows CI: canonical path in the relocate test
